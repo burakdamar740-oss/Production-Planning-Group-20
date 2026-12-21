@@ -35,7 +35,7 @@ options(shiny.maxRequestSize = 30 * 1024^2)   # allow uploads up to 30 MB
 # Files in "R/" are loaded automatically by Shiny. As a fallback, module files
 # that sit next to app.R are sourced here.
 for (module_file in c("learning_module.R", "moving_average.R", "wma.R",
-                      "ses.R", "holt.R", "seasonal.R", "quick_seasonal.R", "arima.R")) {
+                      "ses.R", "holt.R", "seasonal.R", "quick_seasonal.R", "arima.R", "aggregate.R")) {
   if (file.exists(module_file)) source(module_file, local = TRUE)
 }
 
@@ -46,7 +46,8 @@ required_functions <- c("learning_ui", "learning_server",
                         "holt_ui", "holt_server",
                         "seasonal_ui", "seasonal_server",
                         "quick_seasonal_ui", "quick_seasonal_server",
-                        "arima_ui", "arima_server")
+                        "arima_ui", "arima_server",
+                        "aggregate_ui", "aggregate_server")
 missing_functions <- required_functions[
   !vapply(required_functions, function(fn) exists(fn, mode = "function"), logical(1))
 ]
@@ -132,9 +133,9 @@ read_excel_file <- function(path, sheet = NULL) {
 # USER INTERFACE
 # =============================================================================
 
-# Shared data panel: shown above every tab except "Learning Curve".
+# Shared forecasting data panel: only visible in forecasting tabs.
 data_panel <- conditionalPanel(
-  condition = "input.main_nav !== undefined && input.main_nav !== 'learning'",
+  condition = "['moving_average','wma','ses','holt','quick_seasonal','seasonal','arima'].indexOf(input.main_nav) >= 0",
   div(
     class = "container-fluid",
     wellPanel(
@@ -162,14 +163,15 @@ ui <- navbarPage(
   
   navbarMenu(
     "Forecasting",
-    tabPanel("Moving Average", moving_average_ui("moving_average")),
-    tabPanel("Weighted Moving Average", wma_ui("wma")),
-    tabPanel("Simple Exponential Smoothing", ses_ui("ses")),
-    tabPanel("Holt's Trend Method", holt_ui("holt")),
-    tabPanel("Seasonal Factors (Quick and Dirty)", quick_seasonal_ui("quick_seasonal")),
-    tabPanel("Seasonal & Winters' Methods", seasonal_ui("seasonal")),
-    tabPanel("Box-Jenkins (ARIMA)", arima_ui("arima"))
-  )
+    tabPanel("Moving Average", moving_average_ui("moving_average"), value = "moving_average"),
+    tabPanel("Weighted Moving Average", wma_ui("wma"), value = "wma"),
+    tabPanel("Simple Exponential Smoothing", ses_ui("ses"), value = "ses"),
+    tabPanel("Holt's Trend Method", holt_ui("holt"), value = "holt"),
+    tabPanel("Seasonal Factors (Quick and Dirty)", quick_seasonal_ui("quick_seasonal"), value = "quick_seasonal"),
+    tabPanel("Seasonal & Winters' Methods", seasonal_ui("seasonal"), value = "seasonal"),
+    tabPanel("Box-Jenkins (ARIMA)", arima_ui("arima"), value = "arima")
+  ),
+  tabPanel("Aggregate Planning", aggregate_ui("aggregate"), value = "aggregate")
 )
 
 
@@ -308,6 +310,7 @@ server <- function(input, output, session) {
   quick_seasonal_server("quick_seasonal", selected_series)
   seasonal_server("seasonal", selected_series)
   arima_server("arima", selected_series)
+  aggregate_server("aggregate")
 }
 
 shinyApp(ui, server)
