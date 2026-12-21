@@ -1,0 +1,32 @@
+# Run from root: Rscript tests/facility_smoke.R
+source("R/facility.R")
+eq<-function(a,b)stopifnot(isTRUE(all.equal(as.numeric(a),as.numeric(b),tolerance=1e-6)))
+ids<-c("A","B")
+f<-matrix(c(0,5,10,0),2,dimnames=list(ids,ids))
+d<-matrix(c(0,3,3,0),2,dimnames=list(ids,ids))
+eq(fac_from_to(f,d,2)$total,90)
+cost<-matrix(c(8,4,2,7,Inf,3),2,dimnames=list(c("M1","M2"),c("L1","L2","L3")))
+h<-fac_hungarian(cost);eq(sum(h$Cost),5);stopifnot(sum(h$Dummy)==1)
+stopifnot(inherits(try(fac_hungarian(matrix(c(1,1,Inf,Inf),2)),silent=TRUE),"try-error"))
+# Compare Hungarian with all permutations for small deterministic examples.
+perms<-function(x)if(length(x)==1)matrix(x,1)else do.call(rbind,lapply(x,function(i)cbind(i,perms(x[x!=i]))))
+set.seed(42)
+for(n in 2:5)for(k in 1:10){
+  z<-matrix(sample(-10:20,n*n,replace=TRUE),n,dimnames=list(paste0("M",1:n),paste0("L",1:n)))
+  pp<-perms(seq_len(n));best<-min(apply(pp,1,function(p)sum(z[cbind(1:n,p)])))
+  eq(sum(fac_hungarian(z)$Cost),best)
+}
+p<-data.frame(Name=c("A","B","C"),X=c(0,8,2),Y=c(0,0,0),Load=c(1,1,1))
+flow<-matrix(c(0,5,1,20,0,4,2,2,0),3,dimnames=list(p$Name,p$Name))
+cr<-fac_craft(p,flow);stopifnot(cr$converged,cr$final<cr$initial,all(diff(cr$progress$Cost)<0))
+r<-fac_rating(data.frame(Factor=c("a","b"),Weight=c(2,1),A=c(10,4),B=c(4,10)));stopifnot(r$ranking$Site[1]=="A")
+be<-fac_break_even(data.frame(Site=c("A","B"),Fixed=c(100,300),Variable=c(4,2)),120)
+eq(be$cross$Volume,100);stopifnot(be$best=="B")
+p<-data.frame(Name=c("A","B"),X=c(0,10),Y=c(0,0),Load=c(1,1))
+eq(fac_gravity(p),c(5,0));mi<-fac_minisum(p);eq(mi$solution$X,0);eq(mi$solution$X_optimal_upper,10)
+eq(mi$solution$Total_distance,10);w<-fac_weiszfeld(p);stopifnot(w$solution$Converged);eq(w$solution$Total_distance,10)
+p$Load<-c(3,1);w<-fac_weiszfeld(p);stopifnot(w$solution$Converged);eq(w$solution$X,0)
+# Coincident with a positive-weight point at the initial gravity solution.
+p<-data.frame(Name=c("A","B","C"),X=c(-1,0,1),Y=c(0,0,0),Load=c(1,5,1))
+w<-fac_weiszfeld(p);stopifnot(w$solution$Converged);eq(w$solution$X,0)
+cat("Facility smoke tests passed.\n")
