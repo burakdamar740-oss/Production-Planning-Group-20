@@ -35,7 +35,7 @@ options(shiny.maxRequestSize = 30 * 1024^2)   # allow uploads up to 30 MB
 # Files in "R/" are loaded automatically by Shiny. As a fallback, module files
 # that sit next to app.R are sourced here.
 for (module_file in c("learning_module.R", "moving_average.R", "wma.R",
-                      "ses.R", "holt.R", "seasonal.R", "quick_seasonal.R", "arima.R", "aggregate.R")) {
+                      "ses.R", "holt.R", "seasonal.R", "quick_seasonal.R", "arima.R", "aggregate.R", "facility.R")) {
   if (file.exists(module_file)) source(module_file, local = TRUE)
 }
 
@@ -47,7 +47,8 @@ required_functions <- c("learning_ui", "learning_server",
                         "seasonal_ui", "seasonal_server",
                         "quick_seasonal_ui", "quick_seasonal_server",
                         "arima_ui", "arima_server",
-                        "aggregate_ui", "aggregate_server")
+                        "aggregate_ui", "aggregate_server",
+                        "facility_ui", "facility_server")
 missing_functions <- required_functions[
   !vapply(required_functions, function(fn) exists(fn, mode = "function"), logical(1))
 ]
@@ -171,7 +172,9 @@ ui <- navbarPage(
     tabPanel("Seasonal & Winters' Methods", seasonal_ui("seasonal"), value = "seasonal"),
     tabPanel("Box-Jenkins (ARIMA)", arima_ui("arima"), value = "arima")
   ),
-  tabPanel("Aggregate Planning", aggregate_ui("aggregate"), value = "aggregate")
+  tabPanel("Aggregate Planning", aggregate_ui("aggregate"), value = "aggregate"),
+  tabPanel("Facility Layout", facility_ui("facility_layout", "layout"), value = "facility_layout"),
+  tabPanel("Facility Location", facility_ui("facility_location", "location"), value = "facility_location")
 )
 
 
@@ -311,6 +314,8 @@ server <- function(input, output, session) {
   seasonal_server("seasonal", selected_series)
   arima_server("arima", selected_series)
   aggregate_server("aggregate")
+  facility_server("facility_layout", "layout")
+  facility_server("facility_location", "location")
 }
 
 shinyApp(ui, server)
