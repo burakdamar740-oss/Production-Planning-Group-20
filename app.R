@@ -35,7 +35,7 @@ options(shiny.maxRequestSize = 30 * 1024^2)   # allow uploads up to 30 MB
 # Files in "R/" are loaded automatically by Shiny. As a fallback, module files
 # that sit next to app.R are sourced here.
 for (module_file in c("learning_module.R", "moving_average.R", "wma.R",
-                      "ses.R", "holt.R", "seasonal.R", "quick_seasonal.R", "arima.R", "aggregate.R", "facility.R")) {
+                      "ses.R", "holt.R", "seasonal.R", "quick_seasonal.R", "arima.R", "aggregate.R", "facility.R", "inventory.R")) {
   if (file.exists(module_file)) source(module_file, local = TRUE)
 }
 
@@ -48,7 +48,8 @@ required_functions <- c("learning_ui", "learning_server",
                         "quick_seasonal_ui", "quick_seasonal_server",
                         "arima_ui", "arima_server",
                         "aggregate_ui", "aggregate_server",
-                        "facility_ui", "facility_server")
+                        "facility_ui", "facility_server",
+                        "inventory_ui", "inventory_server")
 missing_functions <- required_functions[
   !vapply(required_functions, function(fn) exists(fn, mode = "function"), logical(1))
 ]
@@ -174,7 +175,8 @@ ui <- navbarPage(
   ),
   tabPanel("Aggregate Planning", aggregate_ui("aggregate"), value = "aggregate"),
   tabPanel("Facility Layout", facility_ui("facility_layout", "layout"), value = "facility_layout"),
-  tabPanel("Facility Location", facility_ui("facility_location", "location"), value = "facility_location")
+  tabPanel("Facility Location", facility_ui("facility_location", "location"), value = "facility_location"),
+  tabPanel("Inventory Planning", inventory_ui("inventory"), value = "inventory")
 )
 
 
@@ -316,6 +318,7 @@ server <- function(input, output, session) {
   aggregate_server("aggregate")
   facility_server("facility_layout", "layout")
   facility_server("facility_location", "location")
+  inventory_server("inventory")
 }
 
 shinyApp(ui, server)
