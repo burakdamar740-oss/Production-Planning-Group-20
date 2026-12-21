@@ -1,1 +1,27 @@
-# production_planning_group0
+# Production Planning Group 20
+
+RStudio / Shiny application.
+
+Install the required packages in R before running the app:
+
+```r
+install.packages(c("shiny", "readxl", "forecast", "ggplot2", "lpSolve", "rsconnect"))
+shiny::runApp()
+```
+
+From the project root, run calculation smoke tests:
+
+```sh
+Rscript tests/forecasting_smoke.R
+Rscript tests/aggregate_smoke.R
+```
+
+For Connect Cloud, regenerate the manifest after all modules are added (with dependencies installed):
+
+```r
+rsconnect::writeManifest()
+```
+
+The checked-in manifest predates these modules. Do not deploy the development branch using that stale manifest.
+
+Aggregate Planning accepts CSV or Excel (first worksheet) with columns Period, Demand, Working_days in that order. The editable CSV input provides sample data. Costs use a consistent currency and are expressed per worker, per unit, or per period as labeled. The transportation cheapest-cell solution is a heuristic; the LP option computes the actual minimum cost. Disaggregation uses setup cost and annual usage (the Bitran-Hax square-root allocation, with optional aggregate-unit conversion).

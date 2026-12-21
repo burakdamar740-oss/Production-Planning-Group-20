@@ -153,7 +153,9 @@ ma_auto <- function(demand_vec, max_n, criterion = "MAD") {
   
   for (i in seq_along(n_candidates)) {
     candidate_forecast <- ma_forecast(demand_vec, n_candidates[i])
-    candidate_metrics  <- ma_error_metrics(demand_vec, candidate_forecast)
+    evaluation_idx <- seq.int(max_n + 1L, length(demand_vec))
+    candidate_metrics <- ma_error_metrics(demand_vec[evaluation_idx],
+                                          candidate_forecast[evaluation_idx])
     mad_vals[i]  <- candidate_metrics$MAD
     mse_vals[i]  <- candidate_metrics$MSE
     mape_vals[i] <- candidate_metrics$MAPE
@@ -183,7 +185,7 @@ ma_auto <- function(demand_vec, max_n, criterion = "MAD") {
     comparison_table = comparison_table,
     forecasts        = best_forecast,
     next_forecast    = ma_next_forecast(demand_vec, best_n),
-    metrics          = ma_error_metrics(demand_vec, best_forecast)
+    metrics          = ma_error_metrics(demand_vec[evaluation_idx], best_forecast[evaluation_idx])
   )
 }
 
@@ -384,6 +386,7 @@ moving_average_server <- function(id, selected_series) {
       }
       shiny::tagList(
         shiny::h4("All Tried Values of N"),
+        shiny::helpText("All candidates and the selected model are scored on the same periods, starting after the largest N."),
         shiny::tableOutput(session$ns("comparison_table"))
       )
     })
