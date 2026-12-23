@@ -16,12 +16,18 @@ fac_names <- function(x,label) {
     stop(paste(label,"must be nonempty and unique."))
   z
 }
-fac_matrix <- function(df, label, forbidden=FALSE, nonnegative=TRUE) {
+fac_matrix <- function(df, label, forbidden=FALSE, nonnegative=TRUE, blank=c("error","diagonal","zero")) {
+  blank <- match.arg(blank)
   if(ncol(df)<2||!nrow(df)||nrow(df)>50||ncol(df)>51)
     stop(paste(label,"requires a row-name column and 1 to 50 data rows/columns."))
   rn <- fac_names(df[[1]],"Row labels")
   cn <- fac_names(names(df)[-1],"Column labels")
   raw <- as.matrix(df[-1]); bad <- matrix(FALSE,nrow(raw),ncol(raw))
+  if(blank!="error"){
+    txt <- trimws(as.character(raw)); empty <- is.na(txt) | txt %in% c("","-","\u2014","\u2013")
+    if(blank=="diagonal") empty <- empty & as.vector(outer(rn,cn,"=="))
+    raw[empty] <- 0
+  }
   if(forbidden)bad <- matrix(toupper(trimws(raw))=="M",nrow(raw),ncol(raw))
   if(anyNA(bad))stop(paste(label,"contains missing values."))
   z <- matrix(0,nrow(raw),ncol(raw),dimnames=list(rn,cn))
@@ -288,7 +294,7 @@ facility_server <- function(id,type) {
       tryCatch({
         m<-input$method;a<-fac_csv(input$a)
         if(m=="from_to"){
-          r<-fac_from_to(fac_matrix(a,"Trips"),fac_matrix(fac_csv(input$b),"Distances"),input$rate)
+          r<-fac_from_to(fac_matrix(a,"Trips",blank="zero"),fac_matrix(fac_csv(input$b),"Distances",blank="diagonal"),input$rate)
           # The largest cost cells are labeled on the plot and listed separately.
           plotter<-function(){
             z<-r$cost;nr<-nrow(z);nc<-ncol(z)
@@ -306,7 +312,7 @@ facility_server <- function(id,type) {
              tables=list("Optimal assignment"=r),plot=function(){barplot(r$Cost,names.arg=r$Machine,col=ifelse(r$Dummy,"grey","steelblue"),ylab="Cost",main="Assigned costs");abline(h=0)}))
         }
         if(m=="craft"){
-          r<-fac_craft(fac_points(a),fac_matrix(fac_csv(input$b),"Flow"))
+          r<-fac_craft(fac_points(a),fac_matrix(fac_csv(input$b),"Flow",blank="zero"))
           return(list(ok=TRUE,message=sprintf("Initial cost %.2f; final cost %.2f. %s",r$initial,r$final,
                if(r$converged)"No improving pairwise exchange remains."else"Iteration limit reached."),
                tables=list("Department centroids"=r$positions,"Accepted exchange costs"=r$progress,"Every candidate exchange"=r$history),

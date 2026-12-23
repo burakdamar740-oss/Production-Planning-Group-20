@@ -34,13 +34,13 @@ ap_settings <- function(K, w0, i0, target, costs, ot_ratio = 0, sub_cap = 0) {
 ap_plan <- function(d, s, w, regular, overtime = rep(0, nrow(d)),
                     subcontract = rep(0, nrow(d))) {
   cap <- w * d$Working_days * s$K
-  delta <- diff(c(s$w0, w))
+  delta <- diff(c(s$w0, w)); delta[abs(delta)<ap_tol] <- 0
   inv <- s$i0 + cumsum(regular + overtime + subcontract - d$Demand)
   inv[abs(inv) < ap_tol] <- 0
   idle <- pmax(cap - regular, 0)
   cst <- s$costs
   z <- data.frame(Period = d$Period, Demand = d$Demand, Working_days = d$Working_days,
-      Workers = w, Hired = pmax(delta,0), Fired = pmax(-delta,0),
+      Workers = w, Hired = pmax(delta,0), Fired = pmax(-delta,0)+0,
       Regular = regular, Overtime = overtime, Subcontract = subcontract,
       Production = regular + overtime + subcontract, Idle_capacity = idle,
       Inventory = inv, Hiring_cost = pmax(delta,0)*cst$hire,
@@ -66,15 +66,17 @@ ap_heuristic <- function(d, s, method, changes = integer()) {
   if (anyNA(starts) || any(starts < 1 | starts > n | starts != floor(starts)))
     stop("Workforce change periods are invalid.")
   ends <- c(starts[-1]-1L,n)
-  w <- numeric(n); inv <- s$i0
+  w <- rw <- numeric(n); inv <- inv_r <- s$i0
   for (i in seq_along(starts)) {
     idx <- seq.int(starts[i],ends[i])
     goal <- if (ends[i]==n) s$target else 0
-    rate <- max(0,(sum(d$Demand[idx])+goal-inv)/sum(kday[idx]))
-    w[idx] <- rate
-    inv <- inv + sum(rate*kday[idx]-d$Demand[idx])
+    need <- cumsum(d$Demand[idx]) + c(rep(0,length(idx)-1L),goal)
+    cap  <- cumsum(kday[idx])
+    w[idx]  <- max(0,(need-inv)/cap)
+    rw[idx] <- ceiling(max(0,(need-inv_r)/cap)-ap_tol)
+    inv   <- inv   + sum(w[idx]*kday[idx]-d$Demand[idx])
+    inv_r <- inv_r + sum(rw[idx]*kday[idx]-d$Demand[idx])
   }
-  rw <- ceiling(pmax(w-ap_tol,0))
   list(original = ap_plan(d,s,w,w*kday),
        rounded = ap_plan(d,s,rw,rw*kday),
        note = "Chase: workforce changes every period. Level: one workforce. Mixed: one workforce per selected block. Rounded heuristic uses full regular capacity.")
