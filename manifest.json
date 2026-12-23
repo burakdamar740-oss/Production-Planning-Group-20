@@ -1797,22 +1797,25 @@
   },
   "files": {
     "app.R": {
-      "checksum": "0d2da01ce0dee9905fa350a203a02312"
+      "checksum": "702fd99f063699f37cd20c165d4ba830"
     },
     "R/aggregate.R": {
-      "checksum": "a2444e34edc8cc8d3699de733a10ec6e"
+      "checksum": "e895cce7b95708e1b3af5919ca3a7cb1"
     },
     "R/arima.R": {
       "checksum": "f55942c1f33f42991b7de6603a9719cc"
     },
+    "R/data_reading.R": {
+      "checksum": "9690a77ad3586ec129039f88ac954bee"
+    },
     "R/facility.R": {
-      "checksum": "f3f3c4c28691b4943ec8311f293a67a9"
+      "checksum": "afbfbebce5a86cf599f0249a3f929deb"
     },
     "R/holt.R": {
       "checksum": "e54af4b7e05cfa959a74979387664d3d"
     },
     "R/inventory.R": {
-      "checksum": "8dd13758bb5359c6f512b7d53e90af0b"
+      "checksum": "b17d27b611eb9ee910f6dbb017ecb578"
     },
     "R/moving_average.R": {
       "checksum": "36de4f1fafcd15f6cdf6416908ca5a59"
@@ -1824,7 +1827,7 @@
       "checksum": "3b2e56d1cf7732344397c77121938f0f"
     },
     "R/seasonal.R": {
-      "checksum": "bfedf85a51801e653c5f253900ce1007"
+      "checksum": "f60fa39dc69f573f55a96f4858f7a16d"
     },
     "R/ses.R": {
       "checksum": "a8ced5363505c27164a80bd5bd8ac303"
@@ -1836,7 +1839,7 @@
       "checksum": "091c65587a7113d3bbabef975c82899f"
     },
     "tests/aggregate_smoke.R": {
-      "checksum": "2346752ef15f5693c4421c866238cfe5"
+      "checksum": "ceb53bafce7fb8922a02ce927658094a"
     },
     "tests/facility_smoke.R": {
       "checksum": "d1ddd2063d391eb95c754393eff4bfbc"
