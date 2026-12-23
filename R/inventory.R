@@ -111,7 +111,8 @@ iv_discrete <- function(df) {
   if(ncol(df)<2||!nrow(df))stop("Enter demand and probability.")
   demand<-iv_num(df[[1]],"Demand");prob<-iv_num(df[[2]],"Probability")
   if(any(demand!=floor(demand)))stop("Discrete demand values must be whole units.")
-  if(any(prob>1)||abs(sum(prob)-1)>1e-6)stop("Probabilities must lie between 0 and 1 and sum to 1.")
+  frequencies<-all(prob==floor(prob))&&sum(prob)>1
+  if(!frequencies&&abs(sum(prob)-1)>0.011)stop("Enter probabilities that sum to 1, or whole-number frequencies.")
   z<-aggregate(prob,list(Demand=demand),sum);names(z)[2]<-"Probability"
   z<-z[order(z$Demand),,drop=FALSE];z<-z[z$Probability>0,,drop=FALSE]
   z$Probability<-z$Probability/sum(z$Probability)
@@ -275,7 +276,7 @@ inventory_server <- function(id) {
         h<-iv_holding(input$h_mode,input$holding,input$holding_unit,input$interest,input$unit_cost,input$days)
         if(m=="eoq"){
           r<-iv_eoq(D,K,h,iv_years(input$lead,input$lead_unit,input$days),input$unit_cost,input$days)
-          return(c(list(ok=TRUE,m=m,summary=sprintf("Order %g units when the inventory position reaches %g; about every %.2f working days; annual total cost %.2f.",r$q,r$R,r$T*r$days,r$policy$Annual_total_cost)),r))
+          return(c(list(ok=TRUE,m=m,summary=sprintf("Order %g units when the stock on hand falls to %g units%s; about every %.2f working days; annual total cost %.2f.",r$q,r$on_hand_at_order,if(r$outstanding>0)sprintf(" with %g order(s) already on the way (reorder point R = %g counts stock on hand plus on order)",r$outstanding,r$R)else "",r$T*r$days,r$policy$Annual_total_cost)),r))
         }
         if(m=="epq"){
           r<-iv_epq(D,iv_annual(input$production,input$production_unit,input$days),K,h,input$unit_cost,input$days)

@@ -131,7 +131,8 @@ seasonal_validate_horizon <- function(horizon) {
 # Classical decomposition via stats::decompose().
 # Returns the moving-average trend, the seasonal component, the random
 # component and the m seasonal indices (`figure`, position 1..m).
-seasonal_decompose <- function(demand_vec, season_length, type = "additive") {
+seasonal_decompose <- function(demand_vec, season_length, type = "additive",
+                               fill_endpoints = TRUE) {
   seasonal_validate_demand(demand_vec, season_length)
   seasonal_validate_type(type)
   if (identical(type, "multiplicative") && any(demand_vec <= 0)) {
@@ -140,6 +141,24 @@ seasonal_decompose <- function(demand_vec, season_length, type = "additive") {
   
   ts_obj <- stats::ts(demand_vec, frequency = season_length, start = c(1, 1))
   dec    <- stats::decompose(ts_obj, type = type)
+  if (fill_endpoints) {
+    n <- length(demand_vec); m <- season_length
+    trend <- as.numeric(dec$trend)
+    inside <- which(!is.na(trend)); h <- min(floor(m / 2), length(inside))
+    trend[seq_len(inside[1] - 1)]   <- mean(trend[head(inside, h)])
+    trend[seq_len(n) > max(inside)] <- mean(trend[tail(inside, h)])
+    position <- (seq_len(n) - 1) %% m + 1
+    raw      <- if (type == "multiplicative") demand_vec / trend else demand_vec - trend
+    figure   <- as.numeric(tapply(raw, position, mean))
+    figure   <- if (type == "multiplicative") figure * m / sum(figure) else figure - mean(figure)
+    if (length(figure) != m || any(!is.finite(figure))) {
+      stop("The seasonal indices could not be computed. Check the seasonal period.")
+    }
+    seasonal <- figure[position]
+    random   <- if (type == "multiplicative") demand_vec / (trend * seasonal) else demand_vec - trend - seasonal
+    return(list(type = type, trend = trend, seasonal = seasonal, random = random, figure = figure))
+  }
+  # Preserve the original decomposition for Winters initialization.
   figure <- as.numeric(dec$figure)
   
   if (length(figure) != season_length || any(!is.finite(figure))) {
@@ -214,7 +233,7 @@ seasonal_winters_init <- function(demand_vec, season_length, type = "multiplicat
   
   init_length  <- n_seasons * season_length
   init_demand  <- demand_vec[seq_len(init_length)]
-  decomposition <- seasonal_decompose(init_demand, season_length, type)
+  decomposition <- seasonal_decompose(init_demand, season_length, type, fill_endpoints = FALSE)
   
   period_idx   <- seq_len(init_length)
   seasonal_vec <- decomposition$figure[seasonal_season_positions(period_idx, season_length)]
